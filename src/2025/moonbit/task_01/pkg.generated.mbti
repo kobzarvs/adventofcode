@@ -1,0 +1,18 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aoc2025/task_01"
+
+// Values
+pub let puzzle_input : Array[String]
+
+pub fn solve(Array[String]) -> Int
+
+pub fn solve2(Array[String]) -> Int
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
+

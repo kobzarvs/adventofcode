@@ -1,0 +1,12 @@
+[package]
+name = "t10"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+itertools = "0.14"
+good_lp = { version = "1.14", default-features = false, features = ["highs"] }
+
+[profile.release]
+lto = true
+codegen-units = 1

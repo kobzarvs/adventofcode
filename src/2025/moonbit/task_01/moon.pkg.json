@@ -1,0 +1,9 @@
+{
+  "pre-build": [
+    {
+      "input": "dataset.txt",
+      "output": "dataset_embed.mbt",
+      "command": ":embed -i $input -o $output --text --name dataset_raw"
+    }
+  ]
+}

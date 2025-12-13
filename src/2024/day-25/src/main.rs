@@ -13,7 +13,7 @@ fn main() {
                 .flat_map(|it| it.chars())
                 .fold(0, |mut acc, c| {
                     acc <<= 1;
-                    acc |= if c == '#' { 1 } else { 0 };
+                    if c == '#' { acc |= 1 }
                     acc
                 })
         })
