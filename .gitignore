@@ -11,5 +11,6 @@ input*.txt
 .envrc
 .fleet
 /aoc-lang
+.aocbuild
 session.txt
-/src/2026/day[0-9][0-9].txt
+/src/2026/**/day[0-9][0-9].txt

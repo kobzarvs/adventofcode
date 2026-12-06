@@ -1,6 +1,3 @@
-use aoclang::aoc;
-
-aoc! { day03 {
 common:
     grid = input(2026) |> Grid
     pts = grid.find_all("#")
@@ -28,4 +25,3 @@ part2:
 
     // pts |> count_squares |> print
     print(count_squares)
-}}

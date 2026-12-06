@@ -1,6 +1,3 @@
-use aoclang::aoc;
-
-aoc! { day05 {
 common:
     buttons = input(2026).strip().split(" ")
     // all_combo = flatten([choices(buttons, i) for i in 0..=3])
@@ -24,4 +21,3 @@ part1:
 
 part2:
     dfs(0, d => [press4(d, b) for b in buttons]) |> sum |> print
-}}

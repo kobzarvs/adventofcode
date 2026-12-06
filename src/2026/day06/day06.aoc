@@ -1,6 +1,3 @@
-use aoclang::aoc;
-
-aoc! { day06 {
 const:
     P1 = (47, 30)
     P2 = (29, 59)
@@ -48,4 +45,3 @@ part2:
     U, V = P2 - P1, P3 - P1
     result = [round(P1[X] + a * U[X] + b * V[X]), round(P1[Y] + a * U[Y] + b * V[Y])].join(",")
     print(result)
-}}
