@@ -1,0 +1,29 @@
+const:
+    PART2_OFFSET = 100000000000000
+
+common:
+    fn tri(n):
+        return (n / 2) * (n + 1) if n % 2 == 0 else n * ((n + 1) / 2)
+
+    fn char_at(seed, p):
+        l0 = len(seed)
+        while p > l0:
+            d = p - l0
+            m = 2 * isqrt(d / 2)
+            n, tp = (m, tri(m - 1)) if m > 0 and tri(m) >= d else ((m + 1, tri(m)) if tri(m + 1) >= d else (m + 2, tri(m + 1)))
+            p = 2 * n - (d - tp)
+        return seed[p - 1 : p]
+
+    fn solve(seed, start, length):
+        return "".join([char_at(seed, start + i) for i in 0..length])
+
+    ls = input().strip().lines()
+    seed = ls[0].parse("Seed: {word}")!
+    start = ls[1].parse("Password start: {int}")!
+    length = ls[2].parse("Password length: {int}")!
+
+part1:
+    print(solve(seed, int(start), int(length)))
+
+part2:
+    print(solve(seed, start + PART2_OFFSET, length))
