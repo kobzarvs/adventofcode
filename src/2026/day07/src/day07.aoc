@@ -1,0 +1,173 @@
+use vis
+
+common:
+    known: Dict<str, (float, float)> = {}
+    betweens = []
+    froms = []
+    eqs = []
+
+    for line in input(2026).lines():
+        match line:
+            parse("{word} is at {float},{float}", (id, x, y)) => do {
+                known[id] = (x, y)
+                eqs.append({id: 1.0, "~x": x, "~y": y})
+            }
+            parse("{word} is {float},{float} from {word}", (id, dx, dy, src)) => do {
+                froms.append((id, (dx, dy), src))
+                eqs.append({id: 1.0, src: -1.0, "~x": dx, "~y": dy})
+            }
+            parse("{word} is between {word} and {word}", (id, a, b)) => do {
+                betweens.append((id, a, b))
+                eqs.append({id: 2.0, a: -1.0, b: -1.0})
+            }
+
+    vis.title("AoC 2026 · Day 7 — От якорей и волн between к точке X")
+    live = vis.scene("1. Эволюция с нуля", scale="1:1")
+
+    // ── Акт 1: Стартовые опорные точки `is at` (113 маяков) ──
+    live.points([p for _, p in known], group="1. Якоря is at (113)", color="orange")
+    live.step("Старт: 113 опорных точек (is at)", ms=500)
+
+    // ── Акт 2: Прямые волны по `between` и `from` (до упора в циклы!) ──
+    wave = 0
+    while true:
+        nxt: Dict<str, (float, float)> = {}
+        b_cnt = 0
+        f_cnt = 0
+
+        for id, a, b in betweens:
+            if a in known and b in known and id not in known and id not in nxt:
+                nxt[id] = (known[a] + known[b]) / 2.0
+                live.segment(known[a], known[b], dashed=true, color="cyan", once=true)
+                b_cnt += 1
+            else if id in known and a in known and b not in known and b not in nxt:
+                nxt[b] = known[id] * 2.0 - known[a]
+                live.segment(known[a], nxt[b], dashed=true, color="cyan", once=true)
+                b_cnt += 1
+            else if id in known and b in known and a not in known and a not in nxt:
+                nxt[a] = known[id] * 2.0 - known[b]
+                live.segment(nxt[a], known[b], dashed=true, color="cyan", once=true)
+                b_cnt += 1
+
+        for id, d, src in froms:
+            if src in known and id not in known and id not in nxt:
+                nxt[id] = known[src] + d
+                live.arrow(known[src], nxt[id], color="blue", once=true)
+                f_cnt += 1
+            else if id in known and src not in known and src not in nxt:
+                nxt[src] = known[id] - d
+                live.arrow(known[id], nxt[src], color="blue", dashed=true, once=true)
+                f_cnt += 1
+
+        break if len(nxt) == 0
+        wave += 1
+        pts = []
+        for k, p in nxt:
+            known[k] = p
+            pts.append(p)
+
+        live.points(pts, group="2. Волны between / from (220)", color="blue")
+        if "SHOVEL" in nxt:
+            live.point(known["SHOVEL"], label="SHOVEL", group="SHOVEL (волна 19)", color="emerald", coords=true)
+            live.step("Волна " + str(wave) + ": последний прямой between открыл SHOVEL · дальше циклы (333)", ms=800)
+        else:
+            live.step(
+                "Волна " + str(wave) + ": +" + str(len(pts)) + " (between: " + str(b_cnt) + ", from: " + str(f_cnt) + ") · всего " + str(len(known)),
+                ms=220
+            )
+
+    // ── Акт 3: Исключение Гаусса раскрывает оставшиеся 289 точек в циклах ──
+    pivots = {k: {"~x": p[0], "~y": p[1]} for k, p in known}
+    g_batch = []
+
+    fn flush_gauss():
+        for id, a, b in betweens:
+            if id in known and a in known and b in known:
+                if id in g_names or a in g_names or b in g_names:
+                    live.segment(known[a], known[b], dashed=true, color="amber", once=true)
+        live.points(g_batch, group="3. Циклы / Гаусс (289)", color="amber")
+        live.step("Гаусс (связанные циклы): открыто " + str(len(known)) + " / 622 точек", ms=160)
+        while len(g_batch) > 0:
+            g_batch.pop()
+        for x in g_names:
+            g_names.discard(x)
+
+    g_names = set()
+
+    fn check_resolved(p):
+        if p not in known and (len(pivots[p]) == 0 or pivots[p].keys()[0][0] == "~"):
+            pt = (pivots[p]["~x", default=0.0], pivots[p]["~y", default=0.0])
+            known[p] = pt
+            g_batch.append(pt)
+            g_names.add(p)
+            if len(g_batch) >= 28:
+                flush_gauss()
+
+    fn elim(row, k, other):
+        f = row.pop(k)
+        for m, v in other:
+            row[m, default=0.0] -= f * v
+            row.pop(m) if abs(row[m]) < 1e-9
+
+    for eq in eqs:
+        row = {k: v for k, v in eq}
+        for k in row:
+            if k in pivots:
+                elim(row, k, pivots[k])
+        continue if len(row) == 0
+        c = row.keys()[0]
+        continue if c[0] == "~"
+        f = row.pop(c)
+        row = {k: v / f for k, v in row if abs(v) > 1e-9}
+        for p in pivots:
+            if c in pivots[p]:
+                elim(pivots[p], c, row)
+                check_resolved(p)
+        pivots[c] = row
+        check_resolved(c)
+
+    if len(g_batch) > 0:
+        flush_gauss()
+
+    fn loc(id):
+        p = known[id]
+        return [round(p[0]), round(p[1])].join(",")
+
+part1:
+    print(loc("SHOVEL"))
+
+part2:
+    print(loc("X"))
+
+    // ── Акт 4: Плавный зум в окрестность X и финальные 5 шагов вывода ──
+    roi = [known["KJB"], known["WNMBTQ"], known["JDK"], known["SJCVG"], known["QJM"], known["QRVB"], known["X"]]
+
+    live.point(known["KJB"], label="KJB", color="orange")
+    live.point(known["WNMBTQ"], label="WNMBTQ", color="orange")
+    live.midpoint(known["KJB"], known["WNMBTQ"], known["JDK"], label="1: середина", color="amber")
+    live.point(known["JDK"], label="JDK = SBD = THRSQN", color="amber")
+    live.step("Финал 1/5: JDK is between KJB and WNMBTQ", focus=roi, ms=900)
+
+    live.arrow(known["JDK"], known["SJCVG"], label="2: -165, +26", color="amber", curve=0.35)
+    live.point(known["SJCVG"], label="SJCVG", color="amber")
+    live.step("Финал 2/5: SJCVG = JDK + (-165, +26)", focus=roi, ms=900)
+
+    live.arrow(known["SJCVG"], known["QJM"], label="3: -131, +8", color="amber", curve=-0.35)
+    live.point(known["QJM"], label="QJM = GP", color="amber")
+    live.step("Финал 3/5: SJCVG is +131,-8 from QJM => QJM = GP", focus=roi, ms=900)
+
+    live.arrow(known["QJM"], known["QRVB"], label="4: +54, +10", color="amber", curve=0.35)
+    live.point(known["QRVB"], label="QRVB", color="amber")
+    live.step("Финал 4/5: сокращение параллелограмма => QRVB = GP + (+54, +10)", focus=roi, ms=900)
+
+    live.arrow(known["QRVB"], known["X"], label="5: -39, +224", color="red")
+    live.point(known["X"], label="X", group="4. Искомая точка X", color="red", target=true, axes=true)
+    live.step("Финал 5/5: X is -39,+224 from QRVB => X = (" + loc("X") + ")", focus=roi, ms=1200)
+
+    // Дополнительная вкладка с общим планом SHOVEL <-> X
+    vis.scene("2. Обзор 622 (SHOVEL ↔ X)", scale="1:1")
+    vis.points([p for _, p in known], group="Все 622 точки", color="muted")
+    vis.point(known["SHOVEL"], label="SHOVEL", group="SHOVEL", color="emerald", coords=true)
+    vis.point(known["X"], label="X", group="X", color="red", target=true, axes=true)
+    vis.measure(known["SHOVEL"], known["X"])
+

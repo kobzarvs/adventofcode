@@ -1,0 +1,9 @@
+lang_edition = "1"
+profile = "aoc"
+entry = "src/main.aoc"
+alloc = true
+panic = "exit101"
+
+[package]
+name = "day07"
+version = "0.1.0"
