@@ -1,0 +1,46 @@
+common:
+    g = Grid(input(2026))
+    MASK  = {"#": 0, "|": 5, "-": 10, "F": 6, "7": 12, "L": 3, "J": 9}
+    BY    = {m: c for c, m in MASK.items() if m > 0}
+    EDGES = [(NORTH, 1, 4), (EAST, 2, 8), (SOUTH, 4, 1), (WEST, 8, 2)]
+    COST  = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
+    TOTAL = g.w * g.h - g.count("#")
+
+    fn bits(cur, p, unk):
+        return sum(bit for d, bit, opp in EDGES if (MASK.get(cur.get(p + d, "#"), unk) & opp) != 0)
+
+    fn closed_loop(cur, p, m):
+        ends = [p + d for d, bit, _ in EDGES if (m & bit) != 0]
+        u, v = ends[0], ends[1]
+        dist = bfs(u, q => [
+            q + d for d, bit, opp in EDGES
+            if q + d != p and q + d in cur
+                and ((MASK.get(cur[q], 0) & bit) != 0 or (MASK.get(cur[q + d], 0) & opp) != 0)
+        ])
+        return v in dist and dist[v] + 2 < TOTAL
+
+    fn step(cur, check_loop):
+        out = cur
+        for p in cur.find_all("."):
+            must, may = bits(out, p, 0), bits(out, p, 15)
+            ch = BY.get(must, BY.get(may, ".")) // !
+            if ch == "." and check_loop:
+                cs = [c for m, c in BY.items()
+                    if (m & must) == must 
+                        and (m & may) == m 
+                        and not closed_loop(out, p, m)]
+                ch = cs[0] if len(cs) == 1
+            out[p] = ch
+        return out
+
+    fn score(r):
+        return sum(COST.get(r[x, y], 0) * (1 + y + 1000 * x) for x, y in r)
+
+    repaired, _ = fixpoint(g, cur => step(cur, false))
+
+part1:
+    print(score(repaired))
+
+part2:
+    r, _ = fixpoint(repaired, cur => step(cur, true))
+    print(score(r))
